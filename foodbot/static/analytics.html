@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ru" data-theme="ios-light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Мерка · Дневник</title>
+  <link rel="stylesheet" href="/foodbot/app/analytics.css">
+  <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+  <script src="/foodbot/app/analytics.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="heading">
+    <h1>Мерка</h1>
+    <div class="header-actions">
+      <button id="refresh" type="button" class="icon-button" aria-label="Обновить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 6"/></svg></button>
+      <button id="settings-open" type="button" class="icon-button" disabled aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
+    </div>
+  </header>
+  <div id="skeleton" aria-hidden="true"><div></div><div></div><div></div></div>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+  <div id="content" hidden>
+    <nav class="segments" role="tablist" aria-label="Раздел аналитики">
+      <button id="tab-nutrition" type="button" role="tab" data-tab="nutrition" aria-selected="true" aria-controls="nutrition-panel">Питание</button>
+      <button id="tab-weight" type="button" role="tab" data-tab="weight" aria-selected="false" aria-controls="weight-panel" tabindex="-1">Вес</button>
+      <button id="tab-agent" type="button" role="tab" data-tab="agent" aria-selected="false" aria-controls="agent-panel" tabindex="-1">Разборы</button>
+    </nav>
+    <section id="nutrition-panel" role="tabpanel" aria-labelledby="tab-nutrition">
+      <section class="card today" aria-labelledby="today-title">
+        <div class="section-top"><h2 id="today-title">Сегодня</h2><span class="muted" id="today-date"></span></div>
+        <div class="today-number"><strong id="today-used">—</strong><span id="today-goal"></span></div>
+        <div class="track" aria-hidden="true"><i id="today-bar"></i></div>
+        <p id="today-left" aria-live="polite"></p>
+        <div id="today-macros"></div>
+      </section>
+      <div class="section-top range-top">
+      <div class="period-picker" role="group" aria-label="Период рациона"><button type="button" data-period="7" aria-pressed="true">7 дней</button><button type="button" data-period="30" aria-pressed="false">30 дней</button></div>
+      <p id="dates" class="dates"></p>
+      </div>
+      <section class="card" aria-labelledby="calorie-title">
+        <div class="section-top"><h2 id="calorie-title">В среднем за день</h2><span class="muted">по полным дням</span></div>
+        <div class="hero-value"><strong id="average-kcal">—</strong><span>ккал</span></div>
+        <div class="legend"><span><i class="dot food"></i>Калории</span><span><i class="dash"></i>Цель</span></div>
+        <div id="calorie-chart" class="chart" role="group" aria-label="Калории и цель по дням"></div>
+        <p id="calorie-hint" class="chart-hint calorie-readout" aria-live="polite" aria-atomic="true">
+          <span id="calorie-value"></span><span id="calorie-status"></span>
+        </p>
+        <details class="period-details"><summary>Подробнее за период</summary>
+          <div class="summary-grid period-summary"><div><span>Разница с целью</span><strong id="target-gap">—</strong><small>ккал</small></div><div><span>Заполненность</span><strong id="coverage">—</strong><small id="confirmed"></small></div></div>
+          <div id="coverage-grid" class="coverage-grid" aria-hidden="true"></div>
+          <p id="difference-note" class="footnote"></p>
+          <div class="macro-heading"><h3>БЖУ в среднем</h3><span>г / день</span></div>
+          <div class="macro-grid"><div><span>Белки</span><strong id="protein">—</strong></div><div><span>Жиры</span><strong id="fat">—</strong></div><div><span>Углеводы</span><strong id="carbs">—</strong></div></div>
+          <p class="footnote">Средние и разница с планом — только по полным дням. Разница с планом не равна дефициту энергии.</p>
+        </details>
+      </section>
+      <details class="card" id="energy-card" hidden><summary>Баланс и качество питания</summary>
+      <section id="weekly-budget-card" class="muted" hidden><p id="weekly-budget-text"></p></section>
+
+        <div class="section-top"><h2>Баланс</h2><select id="energy-window" class="day-picker" aria-label="Период баланса"><option value="today">Сегодня</option><option value="week">Эта неделя</option><option value="7" selected>7 суток</option><option value="30">30 суток</option><option value="all">За всё время</option></select></div>
+        <p class="footnote" id="energy-days"></p><strong id="energy-summary"></strong><p id="energy-totals" class="muted"></p>
+        <p id="energy-expenditure" class="footnote"></p>
+        <details class="data-details"><summary>Качество питания</summary><div id="quality-list" class="metric-list"></div><p id="quality-info" class="footnote"></p><p class="footnote">Сумма за выбранные записи, включая неполные дни. Дробь — сколько позиций содержат данные. Пропуски не считаются нулями.</p></details>
+      </details>
+      <section class="card" aria-labelledby="food-title">
+        <div class="section-top"><h2 id="food-title">Дневник дня</h2><label class="visually-hidden" for="day-picker">Выбрать день</label><select id="day-picker" class="day-picker"></select></div>
+        <p id="selected-day-summary" class="muted"></p><div id="food-log" class="food-log"></div>
+        <div id="coverage-control" hidden>
+          <label for="day-status">Полнота дня</label>
+          <select id="day-status" aria-describedby="day-feedback"></select>
+          <p id="day-feedback" role="status" class="footnote"></p>
+        </div>
+      </section>
+    </section>
+    <section id="weight-panel" role="tabpanel" aria-labelledby="tab-weight" hidden>
+      <section class="card" aria-labelledby="weight-title">
+        <div class="section-top weight-toolbar"><h2 id="weight-title">Вес</h2><div class="period-picker" role="group" aria-label="Период веса"><button type="button" data-weight-period="30" aria-pressed="true">30 дней</button><button type="button" data-weight-period="all" aria-pressed="false">За всё время</button></div></div>
+        <p class="muted" id="weight-period-info" aria-live="polite"></p>
+        <div class="weight-selection" aria-live="polite" aria-atomic="true">
+          <p id="latest-day" class="muted"></p>
+          <div class="weight-head">
+            <div><span id="latest-weight" class="large-number">—</span><span class="unit"> кг</span></div>
+            <div class="trend-summary"><strong id="weight-change">—</strong><span id="weight-change-period">за 7 дней</span></div>
+          </div>
+          <div class="body-pair"><span id="selected-body-fat"></span><span id="selected-muscle"></span></div>
+        </div>
+        <div class="legend"><span><i class="dot raw"></i>Замеры</span><span><i class="dot trend"></i>Сглаженный вес</span><span id="weight-surplus-legend" hidden><i class="dot surplus"></i>Выше ориентира</span></div>
+        <div id="weight-chart" class="chart" role="group" aria-label="Замеры веса и сглаженная тенденция"></div>
+        <p id="weight-insight"></p>
+        <p id="weight-surplus" class="footnote" aria-live="polite"></p>
+        <details class="data-details">
+          <summary>Подробнее о весе</summary>
+          <p id="weight-hint" class="weight-readout"></p><p id="weight-goal" class="muted" hidden></p>
+          <p id="weight-forecast" class="footnote"></p>
+          <div class="metric-list"><div><span>Изменение за 30 дней</span><strong id="weight-change-month">—</strong></div></div>
+          <div class="weight-log-header"><p id="weight-log-date" class="muted"></p><button id="weight-log-mode" class="text-button" type="button" aria-controls="weight-values" hidden>Все за 30 дней</button></div>
+          <div id="weight-values" class="data-list"></div>
+          <p class="footnote">На графике показана медиана за день. Сглаженная линия помогает увидеть направление, когда вес меняется из-за суточных колебаний воды. Жир и скелетные мышцы — оценки в процентах от веса. Доля мышц доступна по данным Xiaomi Home.</p>
+        </details>
+      </section>
+      <details class="card" id="activity-card"><summary id="activity-title">Активность</summary>
+        <div class="summary-grid"><div><span>Шаги сегодня</span><strong id="today-steps">—</strong></div><div><span>Активные ккал сегодня</span><strong id="today-active-kcal">—</strong></div></div>
+        <p id="walk-info" class="footnote" hidden></p>
+        <div id="walk-week" role="group" aria-label="Шаги с понедельника по воскресенье" hidden></div>
+        <p id="steps-hint" class="chart-hint" aria-live="polite"></p>
+        <div id="steps-chart" class="chart steps-chart" role="group" aria-label="Шаги за последние семь дней"></div>
+        <details class="data-details"><summary>Подробнее об активности</summary><div class="metric-list"><div><span>Средние шаги за 7 дней</span><strong id="average-steps">—</strong></div><div><span>Средние активные ккал</span><strong id="average-active-kcal">—</strong></div><div><span>Тренировки за 7 дней, мин</span><strong id="activity-minutes">—</strong></div><div><span>Оценка расхода, ккал/день</span><strong id="tdee-value">—</strong></div></div><p id="tdee-note" class="footnote"></p><p id="phone-last-sync" class="footnote"></p><p class="footnote">Активность не увеличивает пищевую цель автоматически.</p></details>
+      </details>
+      <section class="card"><details><summary id="sync-title">Подключения</summary><p id="cloud-warning" class="footnote"></p><div id="sync-status" class="sync-list"></div></details></section>
+    </section>
+    <section id="agent-panel" role="tabpanel" aria-labelledby="tab-agent" hidden>
+      <p class="dates">Текущий план</p><section class="card"><div class="section-top"><h2>Норма питания</h2></div><p id="active-goals" class="active-goals"></p><details class="data-details"><summary>Как меняется план</summary><p class="footnote">Разбор учитывает питание, вес и активность. Автоматическое изменение — не больше 250 ккал в неделю; его можно отменить.</p></details></section>
+      <p class="dates">Недельные и месячные разборы</p><div id="reports-feed"></div>
+    </section>
+    <footer>Записи хранятся на твоём сервере. Ввод еды остаётся в чате.</footer>
+  </div>
+</main>
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <div class="dialog-heading"><h2 id="settings-title">Настройки</h2><button id="settings-close" class="icon-button" type="button" aria-label="Закрыть настройки">×</button></div>
+  <form id="settings-form">
+    <fieldset><legend>Оформление</legend><label>Тема<select id="theme-toggle" disabled><option value="telegram">Как в Telegram</option><option value="ios-light">Светлая</option><option value="calm-dark">Тёмная</option><option value="eco-sage">Природная</option></select></label></fieldset>
+    <fieldset><legend>Пищевые ориентиры</legend><div class="form-grid">
+      <label>Калории, ккал<input id="goal-kcal" name="kcal" type="number" min="1800" max="4000" step="1" inputmode="numeric" required></label>
+      <label>Белки, г<input id="goal-protein" name="protein_g" type="number" min="90" max="220" step="1" inputmode="numeric" required></label>
+      <label>Жиры, г<input id="goal-fat" name="fat_g" type="number" min="45" max="140" step="1" inputmode="numeric" required></label>
+      <label>Углеводы, г<input id="goal-carbs" name="carbs_g" type="number" min="80" max="800" step="1" inputmode="numeric" required></label>
+    </div><p class="footnote">Ккал и БЖУ связаны: изменение углеводов пересчитывает калории, остальные изменения — углеводы.</p>
+      <label class="switch-row"><span>Выравнивать неделю при переборе</span><input id="weekly-budget-enabled" type="checkbox"></label>
+    </fieldset>
+    <fieldset><legend>Цель веса</legend><div class="form-grid">
+      <label>Целевой вес, кг<input id="weight-target" type="number" min="40" max="200" step="0.1" inputmode="decimal"></label>
+    </div></fieldset>
+    <fieldset><legend>Оценка еды</legend><label>Точность<select id="accuracy-mode" name="accuracy_mode"><option value="balanced">Обычная</option><option value="strict">Строгая — подтверждать оценки</option></select></label></fieldset>
+    <fieldset><legend>Уведомления</legend>
+      <label class="switch-row"><span>Напоминать о еде</span><input id="notify-meal" type="checkbox"></label>
+      <label class="switch-row" id="walk-setting" hidden><span>Предлагать вечернюю прогулку</span><input id="notify-walk" type="checkbox"></label>
+      <label class="switch-row"><span>Напоминать о весе</span><input id="notify-weight" type="checkbox"></label>
+      <label class="switch-row"><span>Недельный отчёт</span><input id="notify-weekly" type="checkbox"></label>
+      <label class="switch-row"><span>Месячный отчёт</span><input id="notify-monthly" type="checkbox"></label>
+      <div class="form-grid schedule-grid"><label>После будильника<select id="weight-delay"><option value="1">Через 1 минуту</option><option value="2">Через 2 минуты</option></select></label><label>Недельный отчёт<select id="weekly-weekday"><option value="0">Понедельник</option><option value="1">Вторник</option><option value="2">Среда</option><option value="3">Четверг</option><option value="4">Пятница</option><option value="5">Суббота</option><option value="6">Воскресенье</option></select></label><label>Время отчёта недели<input id="weekly-time" type="time" required></label><label>Отчёт 1-го числа в<input id="monthly-time" type="time" required></label></div>
+      <p id="schedule-zone" class="footnote"></p>
+    </fieldset>
+    <fieldset><legend>Подключения</legend><div id="settings-sync-status" class="sync-list"></div></fieldset>
+    <div id="settings-notice" class="form-notice" role="status" aria-live="polite"></div>
+    <button id="settings-save" class="primary-button" type="submit">Сохранить</button>
+  </form>
+</dialog>
+</body>
+</html>
